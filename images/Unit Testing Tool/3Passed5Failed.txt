@@ -1,0 +1,44 @@
+Connected to MySQL database
+    1) should return course data for valid input
+    ✔ should return an error if department not found
+    ✔ should return an error if session not found
+    2) should return an empty object if no course is found
+    3) should return course data for valid exam year and course title
+    ✔ should return an error if the exam year does not exist
+    4) should return an error if the course title does not exist for the given exam year
+    5) should return an error if both exam year and course title do not match any entries
+
+
+  3 passing (29ms)
+  5 failing
+
+  1) fetchCourseData
+       should return course data for valid input:
+     TypeError: sinon.stub(...).onFirstCall(...).callsFake(...).onSecondCall(...).callsFake(...).onThirdCall(...).callsFake(...).onFourthCall is not a function
+      at Context.<anonymous> (test\syllabusFilter.test.js:18:14)
+      at process.processImmediate (node:internal/timers:476:21)
+
+  2) fetchCourseData
+       should return an empty object if no course is found:
+     TypeError: sinon.stub(...).onFirstCall(...).callsFake(...).onSecondCall(...).callsFake(...).onThirdCall(...).callsFake(...).onFourthCall is not a function
+      at Context.<anonymous> (test\syllabusFilter.test.js:60:14)
+      at process.processImmediate (node:internal/timers:476:21)
+
+  3) fetchCourseData
+       should return course data for valid exam year and course title:
+     TypeError: sinon.stub(...).onFirstCall(...).callsFake(...).onSecondCall(...).callsFake(...).onThirdCall(...).callsFake(...).onFourthCall is not a function
+      at Context.<anonymous> (test\syllabusFilter.test.js:76:14)
+      at process.processImmediate (node:internal/timers:476:21)
+
+  4) fetchCourseData
+       should return an error if the course title does not exist for the given exam year:
+     TypeError: sinon.stub(...).onFirstCall(...).callsFake(...).onSecondCall(...).callsFake(...).onThirdCall(...).callsFake(...).onFourthCall is not a function
+      at Context.<anonymous> (test\syllabusFilter.test.js:115:14)
+      at process.processImmediate (node:internal/timers:476:21)
+
+  5) fetchCourseData
+       should return an error if both exam year and course title do not match any entries:
+     TypeError: sinon.stub(...).onFirstCall(...).callsFake(...).onSecondCall(...).callsFake(...).onThirdCall(...).callsFake(...).onFourthCall is not a function
+      at Context.<anonymous> (test\syllabusFilter.test.js:129:14)
+      at process.processImmediate (node:internal/timers:476:21)
+

@@ -1,0 +1,137 @@
+const { expect } = require('chai');
+const sinon = require('sinon');
+const { fetchCourseData } = require('../controllers/syllabusFilterController'); 
+const pool = require('../config/db'); // Mock the pool
+
+describe('fetchCourseData', () => {
+    afterEach(() => {
+        // Restore the original methods after each test
+        sinon.restore();
+    });
+
+    it('should return course data for valid input', (done) => {
+        // Mock database queries
+        const deptStub = sinon.stub(pool, 'query')
+            .onFirstCall().callsFake((query, params, callback) => callback(null, [{ dept_id: 1 }]))
+            .onSecondCall().callsFake((query, params, callback) => callback(null, [{ session_id: 2 }]))
+            .onThirdCall().callsFake((query, params, callback) => callback(null, [{ exam_year_id: 3 }]))
+            .onFourthCall().callsFake((query, params, callback) => 
+                callback(null, [{ course_id: 4, course_title: 'Test Course' }])
+            );
+
+        fetchCourseData('CS', 'Spring', '2023', 'Test Course', (err, data) => {
+            expect(err).to.be.null;
+            expect(data).to.be.an('object');
+            expect(data.course_title).to.equal('Test Course');
+            done();
+        });
+    });
+
+    it('should return an error if department not found', (done) => {
+        // Mock database queries with empty results for department
+        sinon.stub(pool, 'query').callsFake((query, params, callback) => {
+            callback(null, []);
+        });
+
+        fetchCourseData('InvalidDept', 'Spring', '2023', 'Test Course', (err, data) => {
+            expect(err).to.be.an('error').with.property('message', 'Department not found');
+            expect(data).to.be.null;
+            done();
+        });
+    });
+
+    it('should return an error if session not found', (done) => {
+        sinon.stub(pool, 'query')
+            .onFirstCall().callsFake((query, params, callback) => callback(null, [{ dept_id: 1 }]))
+            .onSecondCall().callsFake((query, params, callback) => callback(null, []));
+
+        fetchCourseData('CS', 'InvalidSession', '2023', 'Test Course', (err, data) => {
+            expect(err).to.be.an('error').with.property('message', 'Session not found');
+            expect(data).to.be.null;
+            done();
+        });
+    });
+
+    it('should return an empty object if no course is found', (done) => {
+        sinon.stub(pool, 'query')
+            .onFirstCall().callsFake((query, params, callback) => callback(null, [{ dept_id: 1 }]))
+            .onSecondCall().callsFake((query, params, callback) => callback(null, [{ session_id: 2 }]))
+            .onThirdCall().callsFake((query, params, callback) => callback(null, [{ exam_year_id: 3 }]))
+            .onFourthCall().callsFake((query, params, callback) => callback(null, []));
+
+        fetchCourseData('CS', 'Spring', '2023', 'NonExistentCourse', (err, data) => {
+            expect(err).to.be.null;
+            expect(data).to.be.an('object').that.is.empty;
+            done();
+        });
+    });
+
+    // New test cases for the SQL query
+    it('should return course data for valid exam year and course title', (done) => {
+        // Mock database queries
+        sinon.stub(pool, 'query')
+            .onFirstCall().callsFake((query, params, callback) => callback(null, [{ dept_id: 1 }]))
+            .onSecondCall().callsFake((query, params, callback) => callback(null, [{ session_id: 2 }]))
+            .onThirdCall().callsFake((query, params, callback) => callback(null, [{ exam_year_id: 3 }]))
+            .onFourthCall().callsFake((query, params, callback) => 
+                callback(null, [{ 
+                    course_id: 4, 
+                    Course_code: 'CS101', 
+                    Course_credit: 3, 
+                    course_title: 'Introduction to Computer Science', 
+                    course_type: 'Theory', 
+                    contact_hour: 3, 
+                    rationale: 'Fundamental course' 
+                }])
+            );
+
+        fetchCourseData('CS', 'Spring', '2023', 'Introduction to Computer Science', (err, data) => {
+            expect(err).to.be.null;
+            expect(data).to.be.an('object');
+            expect(data.course_title).to.equal('Introduction to Computer Science');
+            expect(data.Course_credit).to.equal(3);
+            done();
+        });
+    });
+
+    it('should return an error if the exam year does not exist', (done) => {
+        sinon.stub(pool, 'query')
+            .onFirstCall().callsFake((query, params, callback) => callback(null, [{ dept_id: 1 }]))
+            .onSecondCall().callsFake((query, params, callback) => callback(null, [{ session_id: 2 }]))
+            .onThirdCall().callsFake((query, params, callback) => callback(null, []));
+
+        fetchCourseData('CS', 'Spring', 'InvalidYear', 'Test Course', (err, data) => {
+            expect(err).to.be.an('error').with.property('message', 'Exam year not found');
+            expect(data).to.be.null;
+            done();
+        });
+    });
+
+    it('should return an error if the course title does not exist for the given exam year', (done) => {
+        sinon.stub(pool, 'query')
+            .onFirstCall().callsFake((query, params, callback) => callback(null, [{ dept_id: 1 }]))
+            .onSecondCall().callsFake((query, params, callback) => callback(null, [{ session_id: 2 }]))
+            .onThirdCall().callsFake((query, params, callback) => callback(null, [{ exam_year_id: 3 }]))
+            .onFourthCall().callsFake((query, params, callback) => callback(null, [])); // No course found
+
+        fetchCourseData('CS', 'Spring', '2023', 'NonExistentCourse', (err, data) => {
+            expect(err).to.be.an('error').with.property('message', 'Course title not found for the given exam year');
+            expect(data).to.be.null;
+            done();
+        });
+    });
+
+    it('should return an error if both exam year and course title do not match any entries', (done) => {
+        sinon.stub(pool, 'query')
+            .onFirstCall().callsFake((query, params, callback) => callback(null, [{ dept_id: 1 }]))
+            .onSecondCall().callsFake((query, params, callback) => callback(null, [{ session_id: 2 }]))
+            .onThirdCall().callsFake((query, params, callback) => callback(null, [{ exam_year_id: 3 }]))
+            .onFourthCall().callsFake((query, params, callback) => callback(null, [])); // No course found
+
+        fetchCourseData('CS', 'Spring', '2023', 'NonExistentCourse', (err, data) => {
+            expect(err).to.be.an('error').with.property('message', 'Course title not found for the given exam year');
+            expect(data).to.be.null;
+            done();
+        });
+    });
+});
